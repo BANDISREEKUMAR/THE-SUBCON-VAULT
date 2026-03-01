@@ -14,6 +14,7 @@ import { Navigate } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "./firebase/firebaseConfig";
 import product_tag from "./assets/logos/product_tag.png";
+import { Analytics } from "@vercel/analytics/react";
 
 const PrivateRoute = ({ children }) => {
   const [user, setUser] = useState(null);
@@ -73,6 +74,7 @@ export default function App() {
   "
         />
       </div>
+      <Analytics />
     </Router>
   );
 }
