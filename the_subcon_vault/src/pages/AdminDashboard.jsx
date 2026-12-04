@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useCallback } from "react";
 import {
   collection,
@@ -52,36 +51,36 @@ export default function AdminDashboard() {
   }, []);
 
   // Fetch reviews
-  const fetchReviews = useCallback(async () => {
-    // Get books first
-    const booksSnapshot = await getDocs(collection(db, "books"));
+  // const fetchReviews = useCallback(async () => {
+  //   // Get books first
+  //   const booksSnapshot = await getDocs(collection(db, "books"));
 
-    const booksMap = {};
+  //   const booksMap = {};
 
-    booksSnapshot.docs.forEach((doc) => {
-      booksMap[doc.id] = doc.data().title;
-    });
+  //   booksSnapshot.docs.forEach((doc) => {
+  //     booksMap[doc.id] = doc.data().title;
+  //   });
 
-    // Get reviews ordered by latest
-    const q = query(
-      collection(db, "reviews"),
-      orderBy("createdAt", "desc")
-    );
+  //   // Get reviews ordered by latest
+  //   const q = query(
+  //     collection(db, "reviews"),
+  //     orderBy("createdAt", "desc")
+  //   );
 
-    const reviewSnapshot = await getDocs(q);
+  //   const reviewSnapshot = await getDocs(q);
 
-    const reviewsWithTitle = reviewSnapshot.docs.map((doc) => {
-      const data = doc.data();
+  //   const reviewsWithTitle = reviewSnapshot.docs.map((doc) => {
+  //     const data = doc.data();
 
-      return {
-        id: doc.id,
-        ...data,
-        bookTitle: booksMap[data.bookId] || "Unknown Book",
-      };
-    });
+  //     return {
+  //       id: doc.id,
+  //       ...data,
+  //       bookTitle: booksMap[data.bookId] || "Unknown Book",
+  //     };
+  //   });
 
-    setReviews(reviewsWithTitle);
-  }, []);
+  //   setReviews(reviewsWithTitle);
+  // }, []);
 
   // Fetch upcoming books
   const fetchUpcoming = useCallback(async () => {
@@ -96,11 +95,56 @@ export default function AdminDashboard() {
   }, []);
 
   // Initial data loading
-  useEffect(() => {
-    fetchBooks();
-    fetchReviews();
-    fetchUpcoming();
-  }, [fetchBooks, fetchReviews, fetchUpcoming]);
+ useEffect(() => {
+  let ignore = false;
+  const loadDashboard = async () => {
+    try {
+      const [booksSnapshot, reviewsSnapshot, upcomingSnapshot] =
+        await Promise.all([
+          getDocs(collection(db, "books")),
+          getDocs(
+            query(
+              collection(db, "reviews"),
+              orderBy("createdAt", "desc")
+            )
+          ),
+          getDocs(collection(db, "upcoming")),
+        ]);
+      if (ignore) return;
+      const booksMap = {};
+      booksSnapshot.docs.forEach((doc) => {
+        booksMap[doc.id] = doc.data().title;
+      });
+      const reviewsWithTitle = reviewsSnapshot.docs.map((doc) => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          bookTitle: booksMap[data.bookId] || "Unknown Book",
+        };
+      });
+      setBooks(
+        booksSnapshot.docs.map((doc) => ({
+          id: doc.id,
+          ...doc.data(),
+        }))
+      );
+      setReviews(reviewsWithTitle);
+      setUpcomingBooks(
+        upcomingSnapshot.docs.map((doc) => ({
+          id: doc.id,
+          ...doc.data(),
+        }))
+      );
+    } catch (error) {
+      console.error("Error loading admin dashboard:", error);
+    }
+  };
+  loadDashboard();
+  return () => {
+    ignore = true;
+  };
+}, []);
 
   const uploadToCloudinary = async (file, resourceType = "auto") => {
     if (!file) return null;
