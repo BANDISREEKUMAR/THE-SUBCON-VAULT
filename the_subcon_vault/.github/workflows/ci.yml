@@ -1,0 +1,48 @@
+
+name: Book Application CI
+
+on:
+  push:
+    branches:
+      - main
+      - "feature/**"
+      - "bugfix/**"
+
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build:
+    name: Build and Validate
+    runs-on: ubuntu-latest
+
+    steps:
+      # Step 1: Get source code
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      # Step 2: Install Node.js
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # Step 3: Install dependencies
+      - name: Install Dependencies
+        run: npm ci
+
+      # Step 4: Check code quality
+      - name: Run Lint
+        run: npm run lint --if-present
+
+      # Step 5: Run automated tests
+      - name: Run Tests
+        run: npm test --if-present
+        env:
+          CI: true
+
+      # Step 6: Build application
+      - name: Build Application
+        run: npm run build
