@@ -48,7 +48,7 @@ export default function AboutAuthor() {
               MSN Part 1: The Echoes Within
             </span>{" "}
             and
-            <span className="text-yellow-400 font-semibold"> The Bad Crop</span>
+            <span className="text-yellow-400 font-semibold"> Prelived - A Journey Between Dream and Reality</span>
             , narratives rooted in psychological depth and societal reflection.
             Through psychological and self-help themes, I aim to encourage
             <span className="text-yellow-400 font-semibold">
