@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { collection, getDocs, query, orderBy } from "firebase/firestore";
@@ -16,48 +17,79 @@ export default function Home() {
 
   /* ================= FETCH BOOKS FOR GALLERY ================= */
   useEffect(() => {
+    let ignore = false;
+
     const fetchBooks = async () => {
       try {
-        const q = query(collection(db, "books"), orderBy("createdAt", "desc"));
+        const q = query(
+          collection(db, "books"),
+          orderBy("createdAt", "desc")
+        );
+
         const snapshot = await getDocs(q);
+
         const data = snapshot.docs.map((doc) => ({
           id: doc.id,
           ...doc.data(),
         }));
-        setBooks(data);
+
+        if (!ignore) {
+          setBooks(data);
+        }
       } catch (error) {
         console.error("Error fetching gallery books:", error);
       }
     };
 
     fetchBooks();
+
+    return () => {
+      ignore = true;
+    };
   }, []);
 
   const galleryImages =
     books.length > 0
-      ? [...books, books[0]] // infinite loop effect
-      : [...images, images[0]]; // fallback to static images
+      ? [...books, books[0]]
+      : [...images, images[0]];
 
   /* ================= SLIDER AUTO MOVE ================= */
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentIndex((prev) => prev + 1);
     }, 3000);
+
     return () => clearInterval(interval);
   }, []);
 
+  /* ================= SLIDER TRANSITION ================= */
   useEffect(() => {
     const length = books.length > 0 ? books.length : images.length;
 
+    let timeout;
+
     if (currentIndex === length) {
-      setTimeout(() => {
+      timeout = setTimeout(() => {
         setTransitionEnabled(false);
         setCurrentIndex(0);
       }, 700);
-    } else {
-      setTransitionEnabled(true);
     }
+
+    return () => {
+      if (timeout) {
+        clearTimeout(timeout);
+      }
+    };
   }, [currentIndex, books.length, images.length]);
+
+  /* ================= RE-ENABLE TRANSITION ================= */
+  useEffect(() => {
+    if (!transitionEnabled) {
+      requestAnimationFrame(() => {
+        setTransitionEnabled(true);
+      });
+    }
+  }, [transitionEnabled]);
 
   const prevSlide = () => {
     const length = books.length > 0 ? books.length : images.length;
@@ -80,7 +112,7 @@ export default function Home() {
         <div className="w-32 h-[2px] bg-yellow-500 my-6"></div>
       </div>
 
-      {/* ===================== GALLERY SECTION (UPDATED ONLY THIS) ===================== */}
+      {/* ===================== GALLERY SECTION ===================== */}
       <div
         className="relative w-full bg-black flex items-center justify-center overflow-hidden 
         h-[320px] sm:h-[420px] md:h-[500px] px-2 sm:px-4"
@@ -100,7 +132,7 @@ export default function Home() {
             >
               <div className="relative group flex items-center justify-center">
 
-                {/* NEW RELEASE TAG (only for newest book) */}
+                {/* NEW RELEASE TAG */}
                 {books.length > 0 && index === 0 && (
                   <div className="absolute top-3 left-3 bg-yellow-500 text-black text-xs font-bold px-3 py-1 rounded shadow-lg z-20">
                     NEW RELEASE
@@ -153,7 +185,7 @@ export default function Home() {
         </button>
       </div>
 
-      {/* ===================== REST OF YOUR CODE UNCHANGED ===================== */}
+      {/* ===================== REST OF YOUR CODE ===================== */}
 
       <div className="flex justify-center">
         <div className="w-40 h-[2px] bg-yellow-500 my-10"></div>
@@ -186,10 +218,6 @@ export default function Home() {
           Explore Books
         </Link>
       </div>
-{/* 
-      <div className="flex justify-center pb-16">
-        <div className="w-40 h-[2px] bg-yellow-500"></div>
-      </div> */}
     </div>
   );
 }

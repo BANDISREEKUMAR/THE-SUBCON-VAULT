@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   collection,
   addDoc,
@@ -35,54 +35,116 @@ export default function AdminDashboard() {
   const [editUpcomingTitle, setEditUpcomingTitle] = useState("");
   const [editUpcomingDescription, setEditUpcomingDescription] = useState("");
 
-  
-
   const cloudName = import.meta.env.VITE_CLOUD_NAME;
   const uploadPreset = import.meta.env.VITE_UPLOAD_PRESET;
 
-  useEffect(() => {
-    fetchBooks();
-    fetchReviews();
-    fetchUpcoming();
+  // Fetch published books
+  const fetchBooks = useCallback(async () => {
+    const snapshot = await getDocs(collection(db, "books"));
+
+    setBooks(
+      snapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+      }))
+    );
   }, []);
 
-  const fetchBooks = async () => {
-    const snapshot = await getDocs(collection(db, "books"));
-    setBooks(snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
-  };
+  // Fetch reviews
+  // const fetchReviews = useCallback(async () => {
+  //   // Get books first
+  //   const booksSnapshot = await getDocs(collection(db, "books"));
 
-  const fetchReviews = async () => {
-    // Get books first
-    const booksSnapshot = await getDocs(collection(db, "books"));
+  //   const booksMap = {};
 
-    const booksMap = {};
-    booksSnapshot.docs.forEach((doc) => {
-      booksMap[doc.id] = doc.data().title;
-    });
+  //   booksSnapshot.docs.forEach((doc) => {
+  //     booksMap[doc.id] = doc.data().title;
+  //   });
 
-    // Get reviews ordered by latest
-    const q = query(collection(db, "reviews"), orderBy("createdAt", "desc"));
-    const reviewSnapshot = await getDocs(q);
+  //   // Get reviews ordered by latest
+  //   const q = query(
+  //     collection(db, "reviews"),
+  //     orderBy("createdAt", "desc")
+  //   );
 
-    const reviewsWithTitle = reviewSnapshot.docs.map((doc) => {
-      const data = doc.data();
+  //   const reviewSnapshot = await getDocs(q);
 
-      return {
-        id: doc.id,
-        ...data,
-        bookTitle: booksMap[data.bookId] || "Unknown Book",
-      };
-    });
+  //   const reviewsWithTitle = reviewSnapshot.docs.map((doc) => {
+  //     const data = doc.data();
 
-    setReviews(reviewsWithTitle);
-  };
+  //     return {
+  //       id: doc.id,
+  //       ...data,
+  //       bookTitle: booksMap[data.bookId] || "Unknown Book",
+  //     };
+  //   });
 
-  const fetchUpcoming = async () => {
+  //   setReviews(reviewsWithTitle);
+  // }, []);
+
+  // Fetch upcoming books
+  const fetchUpcoming = useCallback(async () => {
     const snapshot = await getDocs(collection(db, "upcoming"));
+
     setUpcomingBooks(
-      snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })),
+      snapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+      }))
     );
+  }, []);
+
+  // Initial data loading
+ useEffect(() => {
+  let ignore = false;
+  const loadDashboard = async () => {
+    try {
+      const [booksSnapshot, reviewsSnapshot, upcomingSnapshot] =
+        await Promise.all([
+          getDocs(collection(db, "books")),
+          getDocs(
+            query(
+              collection(db, "reviews"),
+              orderBy("createdAt", "desc")
+            )
+          ),
+          getDocs(collection(db, "upcoming")),
+        ]);
+      if (ignore) return;
+      const booksMap = {};
+      booksSnapshot.docs.forEach((doc) => {
+        booksMap[doc.id] = doc.data().title;
+      });
+      const reviewsWithTitle = reviewsSnapshot.docs.map((doc) => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          bookTitle: booksMap[data.bookId] || "Unknown Book",
+        };
+      });
+      setBooks(
+        booksSnapshot.docs.map((doc) => ({
+          id: doc.id,
+          ...doc.data(),
+        }))
+      );
+      setReviews(reviewsWithTitle);
+      setUpcomingBooks(
+        upcomingSnapshot.docs.map((doc) => ({
+          id: doc.id,
+          ...doc.data(),
+        }))
+      );
+    } catch (error) {
+      console.error("Error loading admin dashboard:", error);
+    }
   };
+  loadDashboard();
+  return () => {
+    ignore = true;
+  };
+}, []);
 
   const uploadToCloudinary = async (file, resourceType = "auto") => {
     if (!file) return null;
@@ -198,7 +260,7 @@ export default function AdminDashboard() {
       title: book.title,
       description: book.description,
       imageUrl: book.imageUrl,
-      pdfUrl: book.pdfUrl, // ✅ include PDF
+      pdfUrl: book.pdfUrl,
       createdAt: new Date(),
     });
 
@@ -248,7 +310,7 @@ export default function AdminDashboard() {
 
       {/* MAIN TWO CARDS */}
       <div className="grid md:grid-cols-2 gap-8">
-        {/* ================= MANAGE BOOKS CARD ================= */}
+        {/* MANAGE BOOKS CARD */}
         <div className="bg-gray-900 p-6 rounded-xl">
           <h2 className="text-2xl font-bold mb-6">Manage Books</h2>
 
@@ -294,7 +356,7 @@ export default function AdminDashboard() {
             </form>
           </div>
 
-          {/* Delete Book Subcard */}
+          {/* Published Books */}
           <div>
             <h3 className="font-semibold mb-4">Published Books</h3>
 
@@ -392,7 +454,8 @@ export default function AdminDashboard() {
             ))}
           </div>
         </div>
-        {/* ================= UPCOMING BOOKS CARD ================= */}
+
+        {/* UPCOMING BOOKS CARD */}
         <div className="bg-gray-900 p-6 rounded-xl mt-8">
           <h2 className="text-2xl font-bold mb-6">Upcoming Books</h2>
 
@@ -421,6 +484,7 @@ export default function AdminDashboard() {
                 accept="image/*"
                 onChange={(e) => setUpcomingImage(e.target.files[0])}
               />
+
               <input
                 type="file"
                 accept="application/pdf"

@@ -26,7 +26,7 @@ export default function Footer() {
       setName("");
       setPurpose("");
     } catch (error) {
-      setStatus("Something went wrong. Try again.");
+      setStatus("Something went wrong. Try again.",error);
     }
   };
 
