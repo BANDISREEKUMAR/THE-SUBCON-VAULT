@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { collection, getDocs } from "firebase/firestore";
 import { db } from "../firebase/firebaseConfig";
@@ -37,7 +36,7 @@ export default function Books() {
   return (
     <div className="bg-black text-white min-h-screen px-6 sm:px-10 py-16">
       <h1 className="text-4xl font-bold text-center text-yellow-400 mb-16">
-        My Books Collection
+        My Amazing Book Collection
       </h1>
 
       {books.length === 0 && (
